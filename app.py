@@ -430,6 +430,17 @@ if arquivos_excel and arquivos_csv_3d:
                     errors='coerce'
                 )
 
+            # FloorSeq e opcional para manter compatibilidade com CSVs antigos.
+            # Quando existir, ele representa exatamente a ordem de clique definida
+            # pelo projetista no Preparador Unificado v1.17+.
+            if 'FloorSeq' in df_csv.columns:
+                df_csv['FloorSeq'] = pd.to_numeric(
+                    df_csv['FloorSeq'].astype(str).str.replace(',', '.', regex=False),
+                    errors='coerce'
+                ).fillna(0).astype(int)
+            else:
+                df_csv['FloorSeq'] = 0
+
             invalidos = df_csv[['Width', 'Length', 'Height', 'PosX', 'PosY', 'PosZ']].isna().any(axis=1)
             if invalidos.any():
                 amostra = df_csv.loc[invalidos, ['Name', 'Width', 'Length', 'Height', 'PosX', 'PosY', 'PosZ']].head(10)
@@ -738,6 +749,12 @@ if arquivos_excel and arquivos_csv_3d:
                     lona_calculada_por_cor[cor_limpa.title()] = 0.0
                 lona_calculada_por_cor[cor_limpa.title()] += metros_lona
 
+            floor_seq = 0
+            try:
+                floor_seq = int(row.get('FloorSeq', 0) or 0)
+            except Exception:
+                floor_seq = 0
+
             items_parsed.append({
                 'cat': categoria_peca, 'nome': nome_amigavel, 'cor': cor_limpa,
                 'is_piso_contencao': categoria_peca == "PISOS E CONTENÇÕES",
@@ -746,10 +763,25 @@ if arquivos_excel and arquivos_csv_3d:
                 'is_ferro_furo_cama': is_ferro_furo_cama,
                 'codigo_base': codigo_base,
                 'is_impresso': is_impresso,
+                'floor_seq': floor_seq,
                 'z_round': round(pz/40.0)*40.0, 'y_round': round(py/40.0)*40.0, 'x': px, 'dims': dims
             })
 
-        items_parsed.sort(key=lambda x: (x['is_piso_contencao'], x['is_contencao'], x['z_round'], x['y_round'], -x['x']))
+        def ordem_item(item):
+            # Pecas que nao sao pisos mantem exatamente a ordenacao historica.
+            if not item['is_piso_contencao']:
+                return (0, item['is_contencao'], item['z_round'], item['y_round'], -item['x'])
+
+            # Para pisos/contencoes, FloorSeq > 0 tem prioridade absoluta.
+            # Isso faz a lista seguir a mesma sequencia visual 1,2,3... escolhida
+            # no 3D, mesmo quando pisos e contencoes estiverem intercalados.
+            if item.get('floor_seq', 0) > 0:
+                return (1, 0, item['floor_seq'], 0, 0)
+
+            # CSV antigo/sem FloorSeq: preserva a regra anterior por geometria.
+            return (1, 1, item['is_contencao'], item['z_round'], item['y_round'], -item['x'])
+
+        items_parsed.sort(key=ordem_item)
 
         # (4) CONSTRUÇÃO DO RELATÓRIO 
         relatorio = {}
