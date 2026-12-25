@@ -7,7 +7,7 @@ import base64
 from html import escape
 from datetime import datetime
 
-st.set_page_config(page_title="ERP Produção - Nogueira", layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="ERP Produção", layout="wide", initial_sidebar_state="expanded")
 
 # --- MENU LATERAL (CONFIGURAÇÕES) ---
 st.sidebar.image("https://img.icons8.com/color/96/000000/settings--v1.png", width=60)
