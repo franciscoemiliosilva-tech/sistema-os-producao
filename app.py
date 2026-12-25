@@ -146,7 +146,7 @@ def gerar_html_os(categoria, dados, cliente, projeto):
     except: pass
             
     if not logo_html:
-        logo_html = """<div style="font-weight: bold; font-size: 22px; color: #000;">NOGUEIRA BRINQUEDOS</div>"""
+        logo_html = """<div style="font-weight: bold; font-size: 22px; color: #000;">ORDEM DE SERVIÇO</div>"""
     
     is_checklist = (categoria == "CHECK LIST DE EXPEDIÇÃO")
     is_compras = (categoria == "LISTA DE COMPRAS")
